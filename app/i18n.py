@@ -25,6 +25,7 @@ TEXTS = {
     "kind.th_common": ("Caça ao tesouro", "Treasure hunt"),
     "kind.th_rare": ("Caça ao tesouro rara", "Rare treasure hunt"),
     "kind.th_epic": ("Caça ao tesouro épica", "Epic treasure hunt"),
+    "kind.tartaros": ("Tártaro", "Tartaros"),
 
     # ---------------------------------------------------------------- execução
     "run.open_game": ("1 · Abrir jogo no Chrome", "1 · Open game in Chrome"),

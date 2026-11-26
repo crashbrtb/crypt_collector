@@ -36,7 +36,8 @@ from .logger import logger
 # (Carter: 850.000 / 44.800 ≈ 19 com Alcatrão raro; 1.450.000 / 53.200 ≈ 27,3 com o épico).
 # O que sobra volta para a cidade com o capitão, então errar para mais é seguro.
 DEFAULT_DAMAGE_PER_TAR = {catalog_mod.TAR: 19.0, catalog_mod.RARE_TAR: 19.0, catalog_mod.EPIC_TAR: 27.0,
-                          catalog_mod.BLOODY_TAR: 19.0, catalog_mod.COAL_TAR: 19.0}
+                          catalog_mod.BLOODY_TAR: 19.0, catalog_mod.COAL_TAR: 19.0,
+                          catalog_mod.LAVA_OIL: 19.0}   # Óleo de Lava ainda não medido
 
 
 class CollectorError(RuntimeError):

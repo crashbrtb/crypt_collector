@@ -6,8 +6,8 @@ Tabelas de `_no_duplicates` (medidas em 18/11/2026):
   7    objetos do mapa. Criptas: r[1] == 7. r[3] nome (vector), r[5] JSON {"icon", "visual"}
        (texto ou {"1": ...}), r[6][0] {69: saúde da cripta}, r[14][0] {chave: qtd} (raras),
        r[15] nível.
-  8    itens: r[3] nome, r[5] ícone. 28/29/32/34 alcatrões, 69 saúde da cripta,
-       80..84 Chave do Dragão, 2102 aceleração de marcha.
+  8    itens: r[3] nome, r[5] ícone. 28/29/32/34 alcatrões, 702021 Óleo de Lava (Tártaro),
+       69 saúde da cripta, 80..84 Chave do Dragão, 2102 aceleração de marcha.
   11   peças de equipamento: r[1] tipo, r[2] ícone, r[3] nome, r[5] nível.
   75   capitães: r[5] nome, r[7] JSON visual (animationLinkage battler_<alias>_unit).
   110  artefatos (chave "[13]"): r[8] nome, r[7] JSON com o ícone.
@@ -20,10 +20,10 @@ import re
 
 from .paths import DATA_DIR
 
-FORMAT = 4
+FORMAT = 5
 
-# Nome inglês do tipo do mapa -> família da cripta. O resto ("Test Crypt", arenas,
-# Tártaro, que tem várias etapas) fica de fora.
+# Nome inglês do tipo do mapa -> família da cripta. O resto ("Test Crypt", arenas) fica de fora.
+# "Tartaros Crypt" (170101..170106, níveis 10..35) é a cripta da etapa 4 das Provas do Olimpo.
 KINDS = {
     "Crypt": "common",
     "Rare Crypt": "rare",
@@ -32,14 +32,16 @@ KINDS = {
     "Treasure Hunt Crypt": "th_common",
     "Rare Treasure Hunt Crypt": "th_rare",
     "Epic Treasure Hunt Crypt": "th_epic",
+    "Tartaros Crypt": "tartaros",
 }
-KIND_ORDER = ["common", "rare", "epic", "abandoned", "th_common", "th_rare", "th_epic"]
+KIND_ORDER = ["common", "rare", "epic", "abandoned", "th_common", "th_rare", "th_epic", "tartaros"]
 
 # Alcatrão que cada família leva na marcha (raro e épico conferidos na captura de 18/11/2026;
-# comum com o "Alcatrão" (item 13, conferido no estoque em 18/11/2026); abandonada pela descrição do item).
-TAR, COAL_TAR, BLOODY_TAR, EPIC_TAR, RARE_TAR = 13, 28, 29, 32, 34
+# comum com o "Alcatrão" (item 13, conferido no estoque em 18/11/2026); abandonada e Tártaro pela descrição
+# do item: 702021 "Óleo de Lava" — "Use para explorar Criptas do Tártaro", 26/11/2026).
+TAR, COAL_TAR, BLOODY_TAR, EPIC_TAR, RARE_TAR, LAVA_OIL = 13, 28, 29, 32, 34, 702021
 TAR_BY_KIND = {"common": TAR, "th_common": TAR, "rare": RARE_TAR, "th_rare": RARE_TAR, "epic": EPIC_TAR, "th_epic": EPIC_TAR,
-               "abandoned": BLOODY_TAR}
+               "abandoned": BLOODY_TAR, "tartaros": LAVA_OIL}
 CRYPT_HEALTH = 69
 KEY_ITEMS = (80, 81, 82, 83, 84)
 MARCH_SPEEDUP = 2102
@@ -107,7 +109,7 @@ def build_captains(sd) -> dict:
 def build_items(sd) -> dict:
     items = sd.all_tables()[8]
     out = {}
-    for iid in (TAR, COAL_TAR, BLOODY_TAR, EPIC_TAR, RARE_TAR, CRYPT_HEALTH, MARCH_SPEEDUP, 2) + KEY_ITEMS:
+    for iid in (TAR, COAL_TAR, BLOODY_TAR, EPIC_TAR, RARE_TAR, LAVA_OIL, CRYPT_HEALTH, MARCH_SPEEDUP, 2) + KEY_ITEMS:
         r = items.get(iid)
         if isinstance(r, list) and len(r) > 5:
             out[iid] = {"name": sd.vector_text(r[3]), "icon": sd.text(r[5])}

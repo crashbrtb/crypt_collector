@@ -8,11 +8,13 @@ O formato dos pedidos (MessagePack LE do jogo, sessão, cauda de cursores) é o 
 ## Dados estáticos
 
 - Tabela 7 (objetos do mapa): criptas têm `r[1] == 7`. `r[3]` nome (vector; o inglês separa a família:
-  Crypt, Rare Crypt, Epic Crypt, Abandoned Crypt, Treasure Hunt...), `r[5]` JSON `{"icon", "visual"}`
+  Crypt, Rare Crypt, Epic Crypt, Abandoned Crypt, Treasure Hunt..., Tartaros Crypt), `r[5]` JSON `{"icon", "visual"}`
   (ícone no CDN Unity, ex. `trillium_crypt_72`), `r[6][0]` `{69: saúde}`, `r[14][0]` `{chave: 1}` nas raras
   (itens 80..84 Chave do Dragão), `r[15]` nível.
 - Itens: 13 Alcatrão (criptas comuns), 28 Alcatrão de carvão, 29 Alcatrão Sangrento (abandonadas), 32 Alcatrão épico, 34 Alcatrão raro,
-  69 Saúde da cripta, 2102 aceleração de marcha.
+  702021 Óleo de Lava (Tártaro), 69 Saúde da cripta, 2102 aceleração de marcha.
+- Cripta do Tártaro (26/11/2026): tipos 170101..170106, níveis 10/15/20/25/30/35, saúde 10.500 a 870.000,
+  sem chave, ícone `icon_multistage_crypt`. Aparece na etapa 4 das Provas do Olimpo e a luneta (26001) acha.
 
 ## Achar criptas
 
@@ -45,7 +47,7 @@ quando chega a 0.
 | 2 | 701 | `[7, 1, 0, 0, [cidade], [cidade], [k,x,y], None, [capitão], tipo, None, 0, [], 0, {alcatrão: qtd}, [], 4]` | manda o capitão |
 | 3 | 300053 | `[[marcha], [[2102, 1]]]` | acelera; resposta `[uuid, [[2102,1]], n]`, ou `[uuid, [], n]` quando o jogo não usou (faltam ~20 s) |
 
-- `{alcatrão: qtd}`: 34 nas raras, 32 nas épicas, 29 nas abandonadas; comuns levam o "Alcatrão" (item 13; o 28 Alcatrão de carvão não serve).
+- `{alcatrão: qtd}`: 34 nas raras, 32 nas épicas, 29 nas abandonadas, 702021 (Óleo de Lava) nas do Tártaro; comuns levam o "Alcatrão" (item 13; o 28 Alcatrão de carvão não serve).
 - O alcatrão que sobra **volta** com o capitão: a marcha na volta (601 da marcha) tem `rec[5]` `{32: [32, sobra]}`.
   Raro: mandou 44.800, voltaram 17.920 (gastou 26.880 em 850.000 de saúde: 31,6 por alcatrão).
   Épico: mandou 53.200, voltaram 11.536 (gastou 41.664 em 1.450.000: 34,8 por alcatrão). O dano por

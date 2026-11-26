@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0
+
+### New
+
+- **Tartaros Crypt** (stage 4 of the Trials of Olympus, levels 10 to 35, types 170101..170106) is a new crypt
+  family in *Captains and crypts*. The captain carries **Lava Oil** (item 702021), shown with the other tars
+  when connecting. The damage per Lava Oil is learned per captain like the other tars.
+
 ## 3.0.0
 
 ### New

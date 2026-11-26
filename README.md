@@ -16,7 +16,7 @@ Current version: see [VERSION](VERSION) · what changed: [CHANGELOG.md](CHANGELO
   or more crypt types of that level; several captains may do the same type.
 - Always sends the captain to the **closest free crypt**. Two captains never go to the same crypt, and a crypt
   with another player's march already on the way is skipped.
-- Opens rare crypts with the Dragon Key, sends the right tar (rare, epic or bloody) and **speeds up** the march.
+- Opens rare crypts with the Dragon Key, sends the right tar (rare, epic, bloody or Lava Oil for Tartaros) and **speeds up** the march.
   The tar left over comes back with the captain; the app measures how much damage each captain does per tar and
   sends the right amount next time.
 - Puts the captains in the 3-captain march list and dresses them with the **armour and artifact** you chose.
