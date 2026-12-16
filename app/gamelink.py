@@ -67,6 +67,7 @@ class GameLink:
         self.bodies: dict[int, str] = {}
         self.address = None
         self.auth = None
+        self.extra = []  # o que o cabeçalho do jogo traz depois do "" (token): só na memória
         self.tail = b""
         self.seq = 0
         self.learned = threading.Event()
@@ -196,7 +197,7 @@ class GameLink:
         p = tc.parse_request(_unwrap(body))
         if not p:
             return
-        route, seq, auth, _objs, tail = p
+        route, seq, auth, extra, _objs, tail = p
         with self.lock:
             self.last_game_request = time.time()
             if self.address and url != self.address and not tail:
@@ -204,6 +205,7 @@ class GameLink:
             self.seq = max(self.seq, seq)
             self.address = url
             self.auth = auth
+            self.extra = extra
             if route != tc.ROUTE_BATCH and tail:
                 self.tail = tail
             if self.tail:
@@ -222,7 +224,7 @@ class GameLink:
             raise LinkDown("o jogo ainda não mandou a sessão (página recarregando?)")
         with self.lock:
             self.seq += 1
-            body = tc.build_request(route, self.seq, self.auth, objects, self.tail)
+            body = tc.build_request(route, self.seq, self.auth, objects, self.tail, self.extra)
             address = self.address
         script = (
             "(async()=>{const f=window.__TB_ORIG_FETCH__||window.fetch;"

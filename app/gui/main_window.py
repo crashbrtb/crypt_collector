@@ -746,7 +746,7 @@ class App(ctk.CTk):
         res = st["res"]
         items = self.cat["items"]
         tar = " · ".join(f"{items.get(t, {}).get('name', t)}: {res.get(t, 0):,}"
-                         for t in (catalog_mod.TAR, catalog_mod.RARE_TAR, catalog_mod.EPIC_TAR))
+                         for t in (catalog_mod.TAR, catalog_mod.RARE_TAR, catalog_mod.EPIC_TAR, catalog_mod.LAVA_OIL))
         keys = sum(res.get(k, 0) for k in catalog_mod.KEY_ITEMS)
         home = sum(1 for c in st["captains"].values() if c["home"] and c["id"] != catalog_mod.HERO)
         self.conn_label.configure(
