@@ -266,15 +266,23 @@ def _pack(out: bytearray, o):
         raise TypeError(f"cannot pack {type(o)}")
 
 
-def build_request(route: int, seq: int, auth, objects, tail: bytes = b"") -> bytes:
-    """Pedido do cliente: [u32 total][u32 inner][[route, seq, auth, ""]][objects][tail]."""
-    body = pack([route, seq, auth, ""]) + pack(objects)
+def build_request(route: int, seq: int, auth, objects, tail: bytes = b"", extra=()) -> bytes:
+    """Pedido do cliente: [u32 total][u32 inner][[route, seq, auth, "", *extra]][objects][tail].
+
+    `extra` é o que o cabeçalho do próprio jogo traz depois do "" (desde 12/2026 um
+    token de 198 caracteres), repetido como veio.
+    """
+    body = pack([route, seq, auth, "", *extra]) + pack(objects)
     inner = 8 + len(body)
     return struct.pack("<II", inner + len(tail), inner) + body + tail
 
 
 def parse_request(data: bytes):
-    """(route, seq, auth, objects, tail) de um pedido do jogo, ou None."""
+    """(route, seq, auth, extra, objects, tail) de um pedido do jogo, ou None.
+
+    O cabeçalho tinha quatro itens até 12/2026; o jogo agora manda um quinto, um token,
+    que tem de voltar nos nossos pedidos (`extra`).
+    """
     if len(data) < 8:
         return None
     total, inner = struct.unpack_from("<II", data, 0)
@@ -288,9 +296,9 @@ def parse_request(data: bytes):
             objs.append(u.read())
     except DecodeError:
         return None
-    if not isinstance(h, list) or len(h) != 4 or not isinstance(h[2], list):
+    if not isinstance(h, list) or not 4 <= len(h) <= 8 or not isinstance(h[2], list):
         return None
-    return h[0], h[1], h[2], objs, data[inner:]
+    return h[0], h[1], h[2], h[4:], objs, data[inner:]
 
 
 # ------------------------------------------------------------------ frames

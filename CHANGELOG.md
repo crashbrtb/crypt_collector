@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.1
+
+### Fixed
+
+- **Connection to the game restored.** Since 12/2026 the game's requests carry a fifth item in their header,
+  a token. The collector discarded every request with it, so the session was never learned ("the game sent no
+  request to learn the session"). The token is now learned (kept in memory only, like the session) and sent
+  back with every request.
+
 ## 3.1.0
 
 ### New
