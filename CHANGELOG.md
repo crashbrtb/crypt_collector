@@ -1,5 +1,18 @@
 # Changelog
 
+## 3.1.2
+
+### Fixed
+
+- **Tar learned no longer runs away.** When the leftover tar of a returning captain was not read (seen with
+  Lava Oil in the Tartaros Crypts), every march counted all the tar as spent and the damage per tar went down
+  each time: each crypt asked for about 10% more than the one before (45,800 -> 870,000 Lava Oil for a
+  Tartaros 35) until the lane stopped with "not enough Lava Oil". A march with nothing left over now only
+  raises the learned damage, never lowers it. Reset a captain's bad value by removing it from `tar_learned`
+  in `config.json`.
+- The raw cargo of a returning march with no tar is written to the log (debug), to read the Lava Oil
+  leftover in a later version.
+
 ## 3.1.1
 
 ### Fixed

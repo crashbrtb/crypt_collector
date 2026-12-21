@@ -415,6 +415,8 @@ class Collector:
             return
         if m["returning"] and ln.tar_item:
             ln.tar_left = int(m["carried"].get(ln.tar_item, 0))
+            if not ln.tar_left:
+                logger.debug(f"{ln.label} return carries no {ln.tar_item}: {m.get('raw_cargo')!r}")
         left = (m["end"] or 0) - self.game.now()
         if left > float(self.cfg("speedup_min_left", 25)) and ln.speedups < int(self.cfg("speedups_per_march", 5)):
             self.speed(ln)
@@ -465,6 +467,11 @@ class Collector:
         table = self.settings.data.setdefault("tar_learned", {})
         dpt = damage / used
         old = table.get(key)
+        if used >= ln.tar_sent and old and dpt < old:
+            # Nada voltou (ou a sobra não foi lida): o capitão gastou tudo, então o dano por alcatrão
+            # é no mínimo dpt; nunca pode baixar a medida. Sem esta trava, cada cripta pedia 1,25x a
+            # anterior e o dano aprendido caía até zero (Óleo de Lava, 26/11/2026: 45.800 -> 870.000).
+            return
         table[key] = round(dpt if not old else (old * 0.6 + dpt * 0.4), 3)
 
     def release(self, ln: Lane):
