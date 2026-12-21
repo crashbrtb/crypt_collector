@@ -32,12 +32,11 @@ from .gamelink import GameError, GameLink, LinkDown
 from .i18n import tr
 from .logger import logger
 
-# Dano por alcatrão quando o capitão ainda não foi medido: o que o próprio jogo usou na captura
-# (Carter: 850.000 / 44.800 ≈ 19 com Alcatrão raro; 1.450.000 / 53.200 ≈ 27,3 com o épico).
-# O que sobra volta para a cidade com o capitão, então errar para mais é seguro.
-DEFAULT_DAMAGE_PER_TAR = {catalog_mod.TAR: 19.0, catalog_mod.RARE_TAR: 19.0, catalog_mod.EPIC_TAR: 27.0,
-                          catalog_mod.BLOODY_TAR: 19.0, catalog_mod.COAL_TAR: 19.0,
-                          catalog_mod.LAVA_OIL: 19.0}   # Óleo de Lava ainda não medido
+# Quanto alcatrão mandar (testado em 20/12/2026 com Óleo de Lava, ver PROTOCOLO.md): o jogo aceita qualquer
+# quantidade, até acima do "máximo" da tela, e o capitão só gasta o que precisa (saúde ÷ dano por alcatrão
+# dele, que muda com o capitão e com o nível da cripta). A sobra volta: nas criptas do Tártaro direto para
+# a cidade na chegada; nas outras, com o capitão. Por isso a faixa leva todo o alcatrão que tem (dividido
+# entre as faixas em casa que usam o mesmo) e só para quando nem isso basta.
 
 
 class CollectorError(RuntimeError):
@@ -46,6 +45,10 @@ class CollectorError(RuntimeError):
 
 class OutOfSupply(GameError):
     """Acabou o alcatrão ou a chave da faixa: ela para ou passa a ajudar outra faixa."""
+
+
+class WaitTar(Exception):
+    """O alcatrão que falta está numa marcha de outra faixa e volta logo: a faixa espera."""
 
 
 @dataclass
@@ -64,7 +67,13 @@ class Lane:
     crypt: dict | None = None
     tar_item: int | None = None
     tar_sent: int = 0
-    tar_left: int | None = None
+    tar_left: int | None = None          # sobra que voltou com o capitão (carga da volta)
+    refund: int = 0                      # sobra que voltou direto para a cidade na chegada (Tártaro)
+    stock_ref: int | None = None         # estoque do alcatrão antes da chegada
+    sent_ref: int = 0                    # alcatrão que as faixas já tinham mandado nesse momento
+    arrive_at: float | None = None       # fim da ida (horário do servidor)
+    arrived: bool = False
+    floor: dict = field(default_factory=dict)   # "item:nível" -> alcatrão que já não bastou
     speedups: int = 0
     sent_at: float = 0.0
     checked_at: float = 0.0
@@ -94,6 +103,7 @@ class Collector:
         self.skip: dict[int, float] = {}         # cripta -> até quando fica de fora
         self.found: list[dict] = []
         self.search_at = 0.0
+        self.sent_total: dict[int, int] = {}     # alcatrão mandado nesta execução, por item
         self.recoveries = 0
         self.last_recovery = 0.0
 
@@ -213,9 +223,11 @@ class Collector:
         cap = st["captains"].get(ln.captain) or {}
         if ln.march:
             if cap.get("home"):
+                self.watch_refund(ln, st)
                 self.finish_march(ln)
             else:
                 self.track(ln)
+                self.watch_refund(ln, st)
             return
         if ln.finished:
             return
@@ -325,6 +337,10 @@ class Collector:
             if info["closed"]:
                 self.open_rare(ln, chosen, cdef, st)
             march = self.game.explore(chosen, ln.captain, tar)
+        except WaitTar as e:
+            self.reserved.pop(chosen["id"], None)
+            ln.status = str(e)
+            return
         except OutOfSupply as e:
             self.reserved.pop(chosen["id"], None)
             self.out_of_supply(ln, str(e))
@@ -334,10 +350,14 @@ class Collector:
             self.skip[chosen["id"]] = time.time() + 120
             raise
         ln.march, ln.sent_at, ln.speedups, ln.tar_left = march, time.time(), 0, None
-        ln.crypt = dict(chosen, health=info["health"], level=cdef.get("level"), kind=cdef.get("kind"))
+        ln.refund, ln.stock_ref, ln.arrive_at, ln.arrived = 0, None, None, False
+        ln.crypt = dict(chosen, health=info["health"], explored=info["explored"],
+                        level=cdef.get("level"), kind=cdef.get("kind"))
         if tar:
             ln.tar_item, ln.tar_sent = next(iter(tar.items()))
             st["res"][ln.tar_item] = st["res"].get(ln.tar_item, 0) - ln.tar_sent
+            self.sent_total[ln.tar_item] = self.sent_total.get(ln.tar_item, 0) + ln.tar_sent
+            ln.stock_ref, ln.sent_ref = st["res"][ln.tar_item], self.sent_total[ln.tar_item]
         else:
             ln.tar_item, ln.tar_sent = None, 0
         ln.status = tr("status.marching", pos=self.fmt_pos(chosen["pos"]))
@@ -356,22 +376,53 @@ class Collector:
         ln.stats["keys"] += 1
         self.log(f"{ln.label} {tr('log.opened')}")
 
+    def tar_item(self, kind) -> int | None:
+        item = (self.settings.data.get("tar_items") or {}).get(kind) or catalog_mod.TAR_BY_KIND.get(kind)
+        return int(item) if item else None
+
+    def learned_key(self, captain, item, level) -> str:
+        return f"{captain}:{item}:{level}"
+
+    def tar_need(self, ln: Lane, item: int, level, health: int) -> int:
+        """O menor alcatrão que dá para a cripta: pelo dano medido do capitão neste nível e pelo envio
+        que já não bastou. 0 = ainda não se sabe."""
+        need = 0
+        learned = (self.settings.data.get("tar_learned") or {}).get(self.learned_key(ln.captain, item, level))
+        if learned and health:
+            need = int(math.ceil(health / float(learned)))
+        return max(need, int(ln.floor.get(f"{item}:{level}", 0)))
+
     def tar_for(self, ln: Lane, cdef: dict, info: dict, st: dict) -> dict:
-        item = (self.settings.data.get("tar_items") or {}).get(cdef.get("kind")) or catalog_mod.TAR_BY_KIND.get(cdef.get("kind"))
+        """Todo o alcatrão em estoque, dividido entre as faixas em casa que usam o mesmo; o jogo só gasta
+        o que o capitão precisa e devolve o resto."""
+        item = self.tar_item(cdef.get("kind"))
         if not item:
             return {}
-        item = int(item)
         health = info["health"] or cdef.get("health") or 0
-        learned = (self.settings.data.get("tar_learned") or {}).get(f"{ln.captain}:{item}")
-        if learned:
-            dpt = float(learned) / float(self.cfg("tar_margin", 1.25))
-        else:
-            dpt = DEFAULT_DAMAGE_PER_TAR.get(item, 19.0)
-        qty = int(math.ceil(health / max(dpt, 1.0) / 100.0) * 100)
+        need = self.tar_need(ln, item, cdef.get("level"), health)
         have = st["res"].get(item, 0)
-        if have < qty:
-            raise OutOfSupply(tr("log.no_tar", name=self.item_name(item), need=f"{qty:,}", have=f"{have:,}"))
+        waiting = [x for x in self.lanes if x is not ln and not x.finished and not x.march
+                   and self.tar_item(x.kind) == item]
+        qty = min(have, max(have // (len(waiting) + 1), need))
+        if qty <= 0 or qty < need:
+            if any(x.march and x.tar_item == item for x in self.lanes if x is not ln):
+                raise WaitTar(tr("status.wait_tar", name=self.item_name(item)))
+            raise OutOfSupply(tr("log.no_tar", name=self.item_name(item), need=f"{max(need, 1):,}", have=f"{have:,}"))
         return {item: qty}
+
+    def watch_refund(self, ln: Lane, st: dict):
+        """Sobra que volta direto para a cidade quando o capitão chega (Tártaro): o quanto o estoque subiu
+        desde antes da chegada, descontando o que as faixas mandaram nesse meio-tempo."""
+        if not ln.tar_item or ln.stock_ref is None:
+            return
+        stock = st["res"].get(ln.tar_item, 0)
+        if not ln.arrived and ln.arrive_at and self.game.now() >= ln.arrive_at - 1:
+            ln.arrived = True
+        if ln.arrived:
+            gain = stock - ln.stock_ref + (self.sent_total.get(ln.tar_item, 0) - ln.sent_ref)
+            ln.refund = max(ln.refund, min(gain, ln.tar_sent))
+        else:
+            ln.stock_ref, ln.sent_ref = stock, self.sent_total.get(ln.tar_item, 0)
 
     def out_of_supply(self, ln: Lane, why: str):
         """Sem alcatrão/chave: passa a fazer as criptas da faixa escolhida (uma vez), senão para."""
@@ -413,10 +464,12 @@ class Collector:
         m = self.game.march(ln.march)
         if not m:
             return
-        if m["returning"] and ln.tar_item:
-            ln.tar_left = int(m["carried"].get(ln.tar_item, 0))
-            if not ln.tar_left:
-                logger.debug(f"{ln.label} return carries no {ln.tar_item}: {m.get('raw_cargo')!r}")
+        if m["returning"]:
+            ln.arrived = True
+            if ln.tar_item:
+                ln.tar_left = int(m["carried"].get(ln.tar_item, 0))
+        elif m["end"]:
+            ln.arrive_at = m["end"]
         left = (m["end"] or 0) - self.game.now()
         if left > float(self.cfg("speedup_min_left", 25)) and ln.speedups < int(self.cfg("speedups_per_march", 5)):
             self.speed(ln)
@@ -430,13 +483,24 @@ class Collector:
         ln.status = ""
         if crypt:
             info = self.game.crypt_info([crypt["id"]]).get(crypt["id"])
-            used = None if ln.tar_left is None else max(0, ln.tar_sent - ln.tar_left)
+            back = max(ln.tar_left or 0, ln.refund)
+            # sem a volta vista nem o estoque medido, não se sabe o gasto
+            used = None if (ln.tar_left is None and not ln.refund) else max(0, ln.tar_sent - back)
             if used is not None:
                 ln.stats["tar"] += used
             gone = info is None or info["health"] <= 0
-            # gasto 0 só é certeza de "não foi nossa" se a volta foi vista; sem ela, cripta sumida
-            # depois da nossa chegada conta como feita
-            if gone and used != 0:
+            explored = bool(info) and info["explored"] > crypt.get("explored", 0)
+            if ln.tar_item and used == 0:
+                # tudo voltou: não foi nossa. Sumida ou explorada = outro jogador chegou antes;
+                # intacta = o alcatrão não bastou (o jogo recusa sem gastar nada).
+                if gone or explored or info["health"] < crypt["health"]:
+                    self.log(f"{ln.label} {tr('log.taken')}", "warning")
+                else:
+                    key = f"{ln.tar_item}:{crypt.get('level')}"
+                    ln.floor[key] = max(ln.floor.get(key, 0), ln.tar_sent + 1)
+                    self.log(f"{ln.label} {tr('log.not_enough', sent=f'{ln.tar_sent:,}', name=self.item_name(ln.tar_item))}",
+                             "warning")
+            elif gone:
                 ln.done += 1
                 owner = ln.helping or ln                # ajudando: conta na faixa ajudada
                 if ln.helping:
@@ -446,24 +510,23 @@ class Collector:
                          + (f"[{owner.index + 1}] " if ln.helping else "")
                          + f"({owner.done}/{owner.quantity or '∞'})"
                          + (f" · {used:,} {self.item_name(ln.tar_item)}" if used else ""))
-            elif not gone:
+            else:
                 hit = crypt["health"] - info["health"]
                 if used:
                     self.learn(ln, hit, used)
                 left = f"{info['health']:,}"
                 self.log(f"{ln.label} {tr('log.partial', left=left)}", "warning")
-            else:
-                self.log(f"{ln.label} {tr('log.taken')}", "warning")
             self.forget(crypt["id"])
         ln.march = ln.crypt = None
         ln.tar_item, ln.tar_sent, ln.tar_left = None, 0, None
+        ln.refund, ln.stock_ref, ln.arrive_at, ln.arrived = 0, None, None, False
         self.reserved = {k: v for k, v in self.reserved.items() if v != ln.index}
 
     def learn(self, ln: Lane, damage: int, used: int | None):
-        """Guarda o dano por alcatrão do capitão (média com a medida anterior)."""
+        """Guarda o dano por alcatrão do capitão neste nível de cripta (média com a medida anterior)."""
         if not used or not ln.tar_item or damage <= 0:
             return
-        key = f"{ln.captain}:{ln.tar_item}"
+        key = self.learned_key(ln.captain, ln.tar_item, (ln.crypt or {}).get("level"))
         table = self.settings.data.setdefault("tar_learned", {})
         dpt = damage / used
         old = table.get(key)

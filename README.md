@@ -17,8 +17,9 @@ Current version: see [VERSION](VERSION) · what changed: [CHANGELOG.md](CHANGELO
 - Always sends the captain to the **closest free crypt**. Two captains never go to the same crypt, and a crypt
   with another player's march already on the way is skipped.
 - Opens rare crypts with the Dragon Key, sends the right tar (rare, epic, bloody or Lava Oil for Tartaros) and **speeds up** the march.
-  The tar left over comes back with the captain; the app measures how much damage each captain does per tar and
-  sends the right amount next time.
+  The captain carries **all the tar in stock** (split between the lanes at home that use the same tar): the game
+  only spends what the captain needs and gives the rest back (in Tartaros straight to the city on arrival). The
+  app measures how much each captain spends per crypt level and stops the lane when the stock is no longer enough.
 - Puts the captains in the 3-captain march list and dresses them with the **armour and artifact** you chose.
 - Saves the whole selection (captains, crypts, armour, artifacts) with a name to repeat it later.
 - If the game freezes (the Unity error that locks the page), it reloads the tab (F5); if the game does not come
@@ -58,7 +59,6 @@ The first time, loading the game data takes about 2 minutes.
 | Check marches on the way | on | Skips a crypt that someone's march is heading to |
 | Minimum crypt time left | 180 s | A crypt that disappears sooner is not chosen |
 | Speedups per march | 5 | The game stops accepting them with ~20 s left |
-| Tar margin | 1.25 | Extra over the captain's measured damage; the rest comes back |
 | Game frozen after | 90 s | No request from the game for this long → F5 |
 | Wait after F5 / after restarting Chrome | 120 / 240 s | Then the next recovery step |
 | CDP port, game address, browser, profile | 9222, totalbattle.com, auto, `browser_profile` | |

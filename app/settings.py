@@ -46,7 +46,6 @@ DEFAULTS: Dict[str, Any] = {
         "speedup": True,
         "speedups_per_march": 5,
         "speedup_min_left": 25,
-        "tar_margin": 1.25,
         "tick": 2.0,
         "track_every": 4,
         "march_timeout": 1800,
@@ -78,7 +77,6 @@ FIELDS: List[Field] = [
     Field("run", "min_time_left", "int"),
     Field("run", "speedup", "bool"),
     Field("run", "speedups_per_march", "int"),
-    Field("run", "tar_margin", "float"),
     Field("run", "march_timeout", "int"),
     Field("run", "freeze_seconds", "int"),
     Field("run", "reload_wait", "int"),
@@ -93,7 +91,7 @@ CHOICES = {("run", "search_mode"): SEARCH_MODES}
 
 _CASTS = {"int": int, "float": float, "str": str}
 _OBSOLETE = ("timing", "vision")           # da versão 2.x (cliques na tela)
-_OBSOLETE_RUN = ("mode", "selected", "crypt_count")
+_OBSOLETE_RUN = ("mode", "selected", "crypt_count", "tar_margin")
 
 
 class Settings:

@@ -213,7 +213,7 @@ class Game:
         h = rec[1]
         carried = {int(k): v[1] for k, v in (rec[5] or {}).items() if isinstance(v, list) and len(v) > 1}
         return {"origin": h[13], "dest": h[14], "returning": bool(self.pos) and h[14] == self.pos,
-                "start": h[15], "end": h[16], "carried": carried, "raw_cargo": rec[5]}
+                "start": h[15], "end": h[16], "carried": carried}
 
     def put_captain(self, pos: int, captain: int):
         """Põe o capitão numa das 3 posições da lista de marcha, como o jogo faz: esvazia e coloca.

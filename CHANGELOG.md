@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.1.3
+
+### Changed
+
+- **The captain carries all the tar in stock**, for every crypt family. Tested in the game: the game accepts
+  any amount (even above the "maximum" of the explore screen), the captain only spends what he needs and the
+  rest comes back. When several lanes use the same tar, it is split between the lanes at home; a lane that
+  is short while another lane is out with that tar waits for it instead of stopping.
+- The lane stops only when the stock is below what the captain needs (measured), or when a march came back
+  with all the tar and the crypt untouched (not enough tar). The *Tar margin* parameter is gone.
+- The damage per tar is now learned per captain **and crypt level** (`tar_learned` key `captain:tar:level`).
+
+### Fixed
+
+- **Lava Oil left over was never seen**: in Tartaros Crypts it goes straight back to the city when the
+  captain arrives, not with the captain. The app now reads it from the city stock, so it knows what was really
+  spent (e.g. Carter: 1,041 in a Tartaros 15, 44,384 in a Tartaros 35).
+- A crypt finished by another player before the captain arrived (all the tar came back) no longer counts as
+  done and no longer changes the learned damage.
+
 ## 3.1.2
 
 ### Fixed
