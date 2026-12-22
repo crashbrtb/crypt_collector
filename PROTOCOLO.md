@@ -54,6 +54,14 @@ quando chega a 0.
   alcatrão é do capitão (Carter 34,8 no épico; Cleópatra ~7): o app mede a cada cripta e guarda em
   `config.json` → `tar_learned`.
 - Pouco alcatrão não é recusado: a cripta só perde parte da saúde e fica no mapa.
+- Cripta do Tártaro (testado em 20/12/2026, conta Crash): a tela de explorar mostra um mínimo e um máximo fixos
+  por cripta (Tártaro 15: 1,04K / 9,12K; Tártaro 35: 5,54K / 72,2K), iguais com qualquer capitão e qualquer
+  progresso; o botão do máximo manda exatamente esse valor (`{702021: 9120}`). O jogo aceita mais que o máximo
+  (20.000 numa Tártaro 15). O capitão só gasta o que precisa e a sobra volta **direto para a cidade na chegada**
+  (a carga da volta é `{702021: [702021, 0]}`): Carter gastou 1.041 numa Tártaro 15 (21.000 de saúde) mandando
+  9.120 ou 20.000, e 44.384 numa Tártaro 35 (870.000) mandando 693.445; Cleópatra gastou 6.247 na Tártaro 15.
+  Com pouco óleo (5.540 numa Tártaro 35 com o Carter) a cripta não é explorada e tudo volta. Quando outro
+  jogador termina a cripta antes da chegada, tudo volta também (`rec[25]` passa a 1 e `rec[5]` fica `{}`).
 - Só os capitães da lista de 3 da marcha podem ir (`hero 20 not available` fora dela). Troca da lista:
   rota 905 `[[[posição, 0]]]` e `[[[posição, capitão]]]` (Autoattack, 08/11).
 
